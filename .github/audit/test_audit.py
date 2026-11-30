@@ -1015,8 +1015,9 @@ def test_tampered_state_content_fails_closed():
 def test_a_gap_since_the_previous_run_is_flagged():
     """wario I3: a disable-act-re-enable window shows as a gap."""
     state, _ = first_state()
-    # hourly schedule (47 * * * *): max_gap_minutes is 90, so two hours since the previous run is a gap
-    a = au.Auditor(FakeGH(second_world(state)), REPO, CFG, now=datetime(2026, 11, 27, 14, 0, tzinfo=timezone.utc))
+    # max_gap_minutes is 480 (#717: GitHub's cron fires the hourly audit every 4 to 7 hours), so nine hours
+    # since the previous run is a gap
+    a = au.Auditor(FakeGH(second_world(state)), REPO, CFG, now=datetime(2026, 11, 27, 21, 0, tzinfo=timezone.utc))
     anchor = au.parse_anchor(au.find_issue(a.gh, REPO, CFG)[1])
     au.load_state(a.gh, REPO, CFG, env(), anchor, a)
     assert rules_of(a) == ["R6:gap"]
@@ -1204,7 +1205,8 @@ def test_record_regexes_match_verdict():
 
 
 def test_config_has_no_dead_keys():
-    assert "initial_commit_limit" not in CFG and CFG["max_gap_minutes"] < 120  # hourly schedule (47 * * * *) plus GitHub schedule delay
+    # #717: hourly schedule (47 * * * *), but GitHub's cron fires it only every 4 to 7 hours on this repo
+    assert "initial_commit_limit" not in CFG and CFG["max_gap_minutes"] <= 480
 
 
 def wf_text():
